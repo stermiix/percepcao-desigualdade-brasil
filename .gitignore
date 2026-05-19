@@ -10,12 +10,11 @@ env/
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
-# Dados brutos (não versionados por restrição de licença)
-data/raw/*.sav
-data/raw/*.dta
-data/raw/*.xlsx
-data/raw/*.csv
-data/raw/*.zip
+# Dados brutos SAV — não versionar por licença CESOP
+data/raw/**/*.sav
+
+# Pasta original com espaços (mantida para referência local)
+04839 PERCEPÇÃO DOS BRASILEIROS SOBRE TEMAS RELACIONADOS À DESIGUALDADE/
 
 # Resultados grandes
 results/figures/*.png
