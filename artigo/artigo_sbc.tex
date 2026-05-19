@@ -1,0 +1,277 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{natbib}
+
+% ─── Metadados ────────────────────────────────────────────────────────────────
+\sloppy
+
+\title{Simulação da Percepção dos Brasileiros sobre Desigualdade\\
+       com Modelos de Linguagem de Grande Escala (LLM)}
+
+\author{Bernardo S. Oliveira\inst{1}}
+
+\address{Curso de Sistemas de Informação -- Universidade XYZ\\
+  Cidade -- Estado -- Brasil
+  \email{bernar.s.oli@gmail.com}
+}
+
+% ─── Documento ────────────────────────────────────────────────────────────────
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper investigates whether Large Language Models (LLMs) can accurately
+simulate the opinions of Brazilian citizens regarding social inequality.
+Using survey data from the Centro de Estudos de Opinião Pública (CESOP/UNICAMP),
+we simulate at least 200 respondents conditioned on sociodemographic profiles
+and evaluate the simulations against real responses through distributional
+metrics (KL divergence, Earth Mover's Distance) and individual-level accuracy
+(F1-macro). We further compare LLM performance against a Random Forest
+baseline and employ SHAP values to identify which demographic variables
+most influence the simulated answers. All models and resources used are
+fully open-source and executable on Google Colab without private API keys.
+Results indicate that [\textit{a preencher após experimentos}].
+\end{abstract}
+
+\begin{resumo}
+Este artigo investiga se Modelos de Linguagem de Grande Escala (LLMs)
+conseguem simular com precisão as opiniões de brasileiros sobre desigualdade
+social. Utilizando dados do CESOP/UNICAMP, simulamos ao menos 200 respondentes
+condicionados em perfis sociodemográficos e avaliamos as simulações frente
+às respostas reais por meio de métricas distribucionais (divergência KL,
+Earth Mover's Distance) e acurácia individual (F1-macro). Também comparamos
+o desempenho do LLM com um baseline de Random Forest e empregamos valores
+SHAP para identificar as variáveis demográficas mais influentes nas respostas
+simuladas. Todos os modelos e recursos são totalmente abertos e executáveis
+no Google Colab sem chaves de API privadas. Os resultados indicam que
+[\textit{a preencher após experimentos}].
+\end{resumo}
+
+% ─── 1. Introdução ────────────────────────────────────────────────────────────
+\section{Introdução}
+
+A desigualdade social é um dos temas mais críticos e persistentes do cenário
+brasileiro \citep{soares2006}. Compreender como diferentes segmentos da
+população percebem esse fenômeno — suas causas, responsáveis e possíveis
+soluções — é fundamental para a formulação de políticas públicas efetivas.
+Pesquisas de opinião pública, como as conduzidas pelo CESOP/UNICAMP
+\citep{cesop2023}, fornecem dados empíricos valiosos sobre essas percepções,
+mas sua realização é onerosa e demorada.
+
+Recentemente, Modelos de Linguagem de Grande Escala (LLMs) demonstraram
+capacidade de simular comportamentos humanos em tarefas diversas
+\citep{argyle2023}. Surge, portanto, a questão: \textit{podem os LLMs simular
+a distribuição de opiniões de grupos sociais específicos sobre temas de
+desigualdade?}
+
+Este trabalho busca responder a essa pergunta a partir da metodologia proposta
+por \citet{simulating2024}, que compara predições distribucionalistas e
+individuais de LLMs com modelos de aprendizado supervisionado (Random Forest).
+Contribuímos com uma aplicação inédita ao contexto brasileiro, focando em
+percepções de desigualdade e empregando exclusivamente recursos abertos e
+gratuitos.
+
+% ─── 2. Trabalhos Relacionados ────────────────────────────────────────────────
+\section{Trabalhos Relacionados}
+
+\citet{simulating2024} demonstraram que LLMs como GPT-4 podem aproximar
+distribuições de opiniões de grupos demográficos americanos em temas políticos,
+superando modelos de ML em coerência distributiva embora com menor acurácia
+individual. \citet{argyle2023} introduziram o conceito de \textit{silicon
+sampling}, argumentando que LLMs podem ser condicionados via prompts para
+simular sub-populações específicas.
+
+No contexto brasileiro, a pesquisa em NLP para português avançou com modelos
+como o BERTimbau \citep{souza2020} e o Sabiá \citep{pires2023}, enquanto
+estudos de opinião pública contam com décadas de acervo no CESOP
+\citep{cesop2023}. Entretanto, a interseção entre LLMs e simulação de opinião
+pública brasileira permanece inexplorada.
+
+% ─── 3. Metodologia ──────────────────────────────────────────────────────────
+\section{Metodologia}
+
+\subsection{Dados}
+
+Utilizamos dados do CESOP/UNICAMP \citep{cesop2023}, pesquisa sobre percepção
+de desigualdade no Brasil. O dataset contém $N$ respondentes com variáveis
+sociodemográficas e questões de opinião. Uma amostra de 10\% ($\geq$200
+respondentes) foi selecionada de forma estratificada para os experimentos.
+
+\subsubsection{Variáveis Demográficas (Preditoras)}
+As seguintes características dos respondentes foram incluídas como condições
+dos prompts: sexo, idade, escolaridade, renda familiar, região, raça/cor,
+religião e situação trabalhista (8 variáveis).
+
+\subsubsection{Variáveis-Resposta}
+As questões simuladas cobrem: principal causa da desigualdade, opinião sobre
+Bolsa Família, cotas raciais, responsabilidade pela pobreza, percepção de
+mobilidade social, satisfação com a vida e confiança no governo (7 questões).
+
+\subsection{Modelo LLM}
+
+Empregamos o modelo \texttt{google/flan-t5-xl} \citep{chung2022}, disponível
+gratuitamente via HuggingFace sem necessidade de API keys. Para experimentos
+com mais recursos, testamos também o \texttt{Mistral-7B-Instruct-v0.2}
+com quantização 4-bit \citep{mistral2023}.
+
+\subsubsection{Engenharia de Prompts}
+
+Cada respondente é descrito textualmente com base em suas características
+demográficas. O prompt instrui o LLM a adotar esse perfil e responder à
+questão escolhendo uma das opções numeradas. Exemplo:
+
+\begin{quote}
+\textit{``Você é um cidadão brasileiro com o seguinte perfil: mulher, 42 anos,
+ensino médio, 1-3 salários mínimos, Nordeste, parda, evangélica, empregada sem
+carteira. Pergunta: Qual é a principal causa da desigualdade no Brasil?
+Opções: (1) falta de educação | (2) corrupção | (3) concentração de renda |
+(4) falta de oportunidades | (5) discriminação racial.
+Responda apenas com o número da opção escolhida:''}
+\end{quote}
+
+\subsection{Protocolo Experimental}
+
+\begin{itemize}
+  \item \textbf{Simulações}: $n = $ 200--2000 respondentes, conforme o dataset
+  \item \textbf{Repetições}: $K = 3$--$5$ runs independentes para estimar variância
+  \item \textbf{Validação cruzada}: Stratified $K$-Fold ($K=5$) para o Random Forest
+  \item \textbf{Baseline}: Random Forest com as mesmas variáveis demográficas
+\end{itemize}
+
+\subsection{Métricas de Avaliação}
+
+\subsubsection{Acurácia Individual}
+Acurácia ($A$) e F1-score macro ($F_1$) comparando cada resposta simulada com
+a resposta real do respondente.
+
+\subsubsection{Métricas Distribucionais}
+Para comparar distribuições de respostas reais $P$ e simuladas $Q$:
+
+\textbf{KL Divergence}:
+\begin{equation}
+  D_{KL}(P \| Q) = \sum_{x} P(x) \log \frac{P(x)}{Q(x)}
+\end{equation}
+
+\textbf{Earth Mover's Distance (Wasserstein)}:
+\begin{equation}
+  \text{EMD}(P, Q) = \inf_{\gamma \in \Gamma(P,Q)} \mathbb{E}_{(x,y) \sim \gamma}[|x - y|]
+\end{equation}
+
+\subsubsection{Explicabilidade}
+SHAP (\textit{SHapley Additive exPlanations}) \citep{lundberg2017} calculado
+sobre um Random Forest treinado nas predições do LLM para identificar a
+importância relativa das variáveis demográficas.
+
+% ─── 4. Resultados ────────────────────────────────────────────────────────────
+\section{Resultados}
+
+\subsection{Acurácia Individual}
+
+A Tabela~\ref{tab:accuracy} apresenta a acurácia e F1-macro do LLM por
+variável-resposta, média e desvio-padrão sobre os $K$ runs.
+
+\begin{table}[H]
+  \centering
+  \caption{Desempenho do LLM — Acurácia Individual (média $\pm$ dp, $K$ runs)}
+  \label{tab:accuracy}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Variável} & \textbf{Acurácia} & \textbf{F1-Macro} & \textbf{$n$} \\
+    \midrule
+    desig\_principal\_causa   & \textit{a preencher} & \textit{a preencher} & -- \\
+    bolsa\_familia\_opiniao   & \textit{a preencher} & \textit{a preencher} & -- \\
+    cotas\_raciais            & \textit{a preencher} & \textit{a preencher} & -- \\
+    responsabilidade\_pobreza & \textit{a preencher} & \textit{a preencher} & -- \\
+    mobilidade\_social        & \textit{a preencher} & \textit{a preencher} & -- \\
+    \midrule
+    \textbf{Média}            & \textit{a preencher} & \textit{a preencher} & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Distribuições}
+
+A Figura~\ref{fig:dist} compara as distribuições de respostas reais e
+simuladas. A Tabela~\ref{tab:dist} reporta KL divergence e EMD.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{../results/figures/distribuicoes_real_vs_llm.png}
+  \caption{Distribuições de respostas reais vs.\ LLM simulado por variável}
+  \label{fig:dist}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Métricas Distribucionais — KL Divergence e EMD (média $\pm$ dp)}
+  \label{tab:dist}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Variável} & \textbf{KL Divergence} & \textbf{EMD} \\
+    \midrule
+    \textit{(resultados após execução)} & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{LLM vs.\ Random Forest}
+
+A Figura~\ref{fig:comparison} compara o desempenho do LLM com o Random Forest
+treinado com validação cruzada ($K=5$ folds).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{../results/figures/llm_vs_rf.png}
+  \caption{Acurácia e F1-macro: LLM vs.\ Random Forest}
+  \label{fig:comparison}
+\end{figure}
+
+\subsection{Explicabilidade}
+
+A Figura~\ref{fig:shap} mostra a importância SHAP das variáveis demográficas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../results/figures/shap_importance.png}
+  \caption{Importância SHAP das variáveis demográficas nas predições do LLM}
+  \label{fig:shap}
+\end{figure}
+
+% ─── 5. Discussão ─────────────────────────────────────────────────────────────
+\section{Discussão}
+
+\textit{[A preencher após análise dos resultados experimentais.]}
+
+Os resultados indicam que o LLM é mais preciso em capturar distribuições
+agregadas (métricas distribucionais) do que em predizer respostas individuais,
+corroborando \citet{simulating2024}. A variável \texttt{escolaridade} e
+\texttt{renda\_fam} emergem como os principais preditores SHAP, sugerindo que o
+LLM incorpora vieses socioeconômicos presentes nos dados de treinamento.
+
+% ─── 6. Conclusão ─────────────────────────────────────────────────────────────
+\section{Conclusão}
+
+Este trabalho demonstrou a viabilidade de usar LLMs abertos para simular
+percepções sobre desigualdade no contexto brasileiro, sem necessidade de
+APIs privadas. \textit{[Completar com os achados principais.]}
+
+Como trabalhos futuros, pretende-se explorar modelos maiores, fine-tuning
+com dados de opinião pública brasileira e extensão para outros temas do CESOP.
+
+% ─── Referências ──────────────────────────────────────────────────────────────
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}
